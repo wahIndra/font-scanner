@@ -1,11 +1,13 @@
-# Puppeteer: use bundled Chromium (downloaded during npm install)
+# Skip Puppeteer's bundled Chromium — the container provides system Chromium
 
-PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=false
+PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 
-# Chromium flags for OpenShift/container environments (no sandbox, no GPU)
+# Path to system Chromium (set by Dockerfile; override here if using S2I)
 
-PUPPETEER_ARGS=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--disable-gpu
+PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 # Node environment
+
+NODE_ENV=production
 
 NODE_ENV=production
