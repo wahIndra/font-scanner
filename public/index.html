@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Font Scanner — Dashboard</title>
+    <!-- Google Fonts: Inter (SIL OFL) for UI, JetBrains Mono (SIL OFL) for code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>"
+    />
+  </head>
+  <body>
+    <!-- ══════════════ HEADER ══════════════ -->
+    <header class="header">
+      <div class="header-inner">
+        <div class="logo">
+          <span class="logo-icon">🔍</span>
+          <span class="logo-text">Font<strong>Scanner</strong></span>
+          <span class="logo-badge">v1.0</span>
+        </div>
+        <div class="header-actions">
+          <button
+            class="guide-btn"
+            id="guideBtn"
+            title="Open guide"
+            aria-label="Open user guide"
+          >
+            <span>?</span> Guide
+          </button>
+          <button
+            class="theme-toggle"
+            id="themeToggle"
+            title="Toggle theme"
+            aria-label="Toggle theme"
+          >
+            <span class="theme-icon">🌙</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ══════════════ MAIN ══════════════ -->
+    <main class="main">
+      <!-- ── Scan Panel ── -->
+      <section class="scan-panel card">
+        <h2 class="section-title">Scan Target</h2>
+
+        <!-- Mode tabs -->
+        <div class="mode-tabs" role="tablist" aria-label="Scan mode">
+          <button
+            class="mode-tab active"
+            data-mode="web"
+            role="tab"
+            aria-selected="true"
+          >
+            <span>🌐</span> Web URL
+          </button>
+          <button
+            class="mode-tab"
+            data-mode="apk"
+            role="tab"
+            aria-selected="false"
+          >
+            <span>🤖</span> Android APK
+          </button>
+          <button
+            class="mode-tab"
+            data-mode="ipa"
+            role="tab"
+            aria-selected="false"
+          >
+            <span>🍎</span> iOS IPA
+          </button>
+          <button
+            class="mode-tab"
+            data-mode="doc"
+            role="tab"
+            aria-selected="false"
+          >
+            <span>📄</span> Document
+          </button>
+        </div>
+
+        <!-- Web form -->
+        <form id="webForm" class="scan-form active-form" autocomplete="off">
+          <div class="input-group">
+            <input
+              type="text"
+              id="urlInput"
+              name="url"
+              class="text-input"
+              placeholder="https://example.com or example.com"
+              spellcheck="false"
+              autocapitalize="off"
+              required
+            />
+          </div>
+          <details class="advanced-options">
+            <summary>Advanced options</summary>
+            <div class="options-grid">
+              <label class="option-label">
+                Timeout (ms)
+                <input
+                  type="number"
+                  id="webTimeout"
+                  name="timeout"
+                  value="30000"
+                  min="5000"
+                  max="120000"
+                  step="1000"
+                  class="text-input sm"
+                />
+              </label>
+              <label class="option-label">
+                Wait until
+                <select id="webWaitUntil" name="waitUntil" class="select-input">
+                  <option value="networkidle2" selected>networkidle2</option>
+                  <option value="networkidle0">networkidle0</option>
+                  <option value="load">load</option>
+                  <option value="domcontentloaded">domcontentloaded</option>
+                </select>
+              </label>
+              <label class="option-label checkbox-label">
+                <input type="checkbox" id="webShowSystem" name="showSystem" />
+                Include system fonts
+              </label>
+            </div>
+          </details>
+          <button type="submit" class="btn btn-primary">
+            <span class="btn-icon">▶</span> Scan URL
+          </button>
+        </form>
+
+        <!-- APK form -->
+        <form
+          id="apkForm"
+          class="scan-form"
+          autocomplete="off"
+          enctype="multipart/form-data"
+        >
+          <div
+            class="drop-zone"
+            id="apkDropZone"
+            tabindex="0"
+            role="button"
+            aria-label="Upload APK file"
+          >
+            <div class="drop-zone-inner">
+              <span class="drop-icon">📦</span>
+              <p class="drop-text">
+                Drop your <strong>.apk</strong> file here<br />or click to
+                browse
+              </p>
+              <p class="drop-note" id="apkFileName">No file chosen</p>
+            </div>
+            <input
+              type="file"
+              id="apkFileInput"
+              name="file"
+              accept=".apk"
+              class="file-input-hidden"
+            />
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <span class="btn-icon">▶</span> Scan APK
+          </button>
+        </form>
+
+        <!-- IPA form -->
+        <form
+          id="ipaForm"
+          class="scan-form"
+          autocomplete="off"
+          enctype="multipart/form-data"
+        >
+          <div
+            class="drop-zone"
+            id="ipaDropZone"
+            tabindex="0"
+            role="button"
+            aria-label="Upload IPA file"
+          >
+            <div class="drop-zone-inner">
+              <span class="drop-icon">📱</span>
+              <p class="drop-text">
+                Drop your <strong>.ipa</strong> file here<br />or click to
+                browse
+              </p>
+              <p class="drop-note" id="ipaFileName">No file chosen</p>
+            </div>
+            <input
+              type="file"
+              id="ipaFileInput"
+              name="file"
+              accept=".ipa"
+              class="file-input-hidden"
+            />
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <span class="btn-icon">▶</span> Scan IPA
+          </button>
+        </form>
+
+        <!-- Document form -->
+        <form
+          id="docForm"
+          class="scan-form"
+          autocomplete="off"
+          enctype="multipart/form-data"
+        >
+          <div
+            class="drop-zone"
+            id="docDropZone"
+            tabindex="0"
+            role="button"
+            aria-label="Upload document file"
+          >
+            <div class="drop-zone-inner">
+              <span class="drop-icon">📄</span>
+              <p class="drop-text">
+                Drop your <strong>.pdf</strong>, <strong>.docx</strong>, or
+                <strong>.pptx</strong> here<br />or click to browse
+              </p>
+              <p class="drop-note" id="docFileName">No file chosen</p>
+            </div>
+            <input
+              type="file"
+              id="docFileInput"
+              name="file"
+              accept=".pdf,.docx,.pptx"
+              class="file-input-hidden"
+            />
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <span class="btn-icon">▶</span> Scan Document
+          </button>
+        </form>
+      </section>
+
+      <!-- ── Scan Console ── -->
+      <div class="scan-console hidden" id="scanConsole">
+        <div class="scan-console-header">
+          <span class="scan-console-dot red"></span>
+          <span class="scan-console-dot yellow"></span>
+          <span class="scan-console-dot green"></span>
+          <span class="scan-console-title">font-scanner — output</span>
+        </div>
+        <div class="scan-console-body" id="scanConsoleBody"></div>
+      </div>
+
+      <!-- ── Error banner ── -->
+      <div class="error-banner hidden" id="errorBanner" role="alert">
+        <span class="error-icon">⚠</span>
+        <span id="errorMessage"></span>
+        <button class="error-close" id="errorClose" aria-label="Dismiss error">
+          ✕
+        </button>
+      </div>
+
+      <!-- ══════════════ RESULTS ══════════════ -->
+      <section class="results hidden" id="results">
+        <!-- Result header -->
+        <div class="result-header">
+          <div class="result-title-group">
+            <h2 class="result-title" id="resultTitle">Scan Results</h2>
+            <span class="result-meta" id="resultMeta"></span>
+          </div>
+          <button
+            class="btn btn-ghost btn-sm"
+            id="clearResults"
+            title="Clear results"
+          >
+            ✕ Clear
+          </button>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="disclaimer-banner">
+          ⚖ <strong>Legal Disclaimer:</strong> This is a technical audit only
+          and does not constitute legal advice. Consult a qualified IP attorney
+          before making licensing decisions.
+        </div>
+
+        <!-- Summary stat cards -->
+        <div class="stat-row" id="statRow"></div>
+
+        <!-- Risk summary row -->
+        <div class="risk-summary-row" id="riskSummaryRow">
+          <div class="risk-card risk-high" id="riskCardHigh">
+            <span class="risk-count" id="riskHighCount">0</span
+            ><span class="risk-label">High Risk</span>
+          </div>
+          <div class="risk-card risk-review" id="riskCardReview">
+            <span class="risk-count" id="riskReviewCount">0</span
+            ><span class="risk-label">Needs Review</span>
+          </div>
+          <div class="risk-card risk-medium" id="riskCardMedium">
+            <span class="risk-count" id="riskMediumCount">0</span
+            ><span class="risk-label">Medium</span>
+          </div>
+          <div class="risk-card risk-low" id="riskCardLow">
+            <span class="risk-count" id="riskLowCount">0</span
+            ><span class="risk-label">Low Risk</span>
+          </div>
+        </div>
+
+        <!-- Mismatch alert -->
+        <div class="mismatch-alert hidden" id="mismatchAlert">
+          <span class="mismatch-icon">⚠</span>
+          <span id="mismatchText"></span>
+        </div>
+
+        <!-- ── Filter / search panel ── -->
+        <div class="filter-panel" id="filterPanel">
+          <div class="filter-row">
+            <input
+              class="filter-search"
+              type="search"
+              id="filterSearch"
+              placeholder="🔍 Search font name, file, URL, copyright…"
+              autocomplete="off"
+            />
+            <select class="filter-select" id="filterRisk">
+              <option value="">All Risk Levels</option>
+              <option value="high">High</option>
+              <option value="review">Needs Review</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+            <select class="filter-select" id="filterLicenseType">
+              <option value="">All License Types</option>
+              <option value="open-source">Open Source</option>
+              <option value="commercial">Commercial</option>
+              <option value="system">System Font</option>
+              <option value="unknown">Unknown</option>
+            </select>
+            <select class="filter-select" id="filterService">
+              <option value="">All Services</option>
+              <option value="Google Fonts">Google Fonts</option>
+              <option value="Adobe Fonts (Typekit)">Adobe Fonts</option>
+              <option value="Font Awesome">Font Awesome</option>
+              <option value="Bunny Fonts">Bunny Fonts</option>
+              <option value="unknown">Unknown CDN</option>
+            </select>
+            <label class="filter-checkbox">
+              <input type="checkbox" id="filterMismatch" />
+              Mismatches only
+            </label>
+            <button class="btn btn-ghost btn-sm" id="filterReset">Reset</button>
+          </div>
+        </div>
+
+        <!-- ── Audit inventory table ── -->
+        <div class="audit-table-wrap" id="auditTableWrap">
+          <table class="audit-table" id="auditTable">
+            <thead>
+              <tr>
+                <th class="col-risk">Risk</th>
+                <th class="col-family">Family (CSS)</th>
+                <th class="col-binary">Binary Name</th>
+                <th class="col-format">Format</th>
+                <th class="col-source">Source / Service</th>
+                <th class="col-license">License</th>
+                <th class="col-confidence">Confidence</th>
+                <th class="col-badges">Badges</th>
+                <th class="col-actions">Details</th>
+              </tr>
+            </thead>
+            <tbody id="auditTbody"></tbody>
+          </table>
+          <div class="audit-empty hidden" id="auditEmpty">
+            No fonts match the current filters.
+          </div>
+        </div>
+
+        <!-- ── Font Services section (web only) ── -->
+        <div id="fontServicesSection" class="hidden">
+          <h3 class="subsection-title">★ Font Services Detected</h3>
+          <div class="service-cards" id="serviceCards"></div>
+        </div>
+
+        <!-- ── App metadata (IPA only) ── -->
+        <div id="appMetaSection" class="hidden">
+          <h3 class="subsection-title">App Metadata</h3>
+          <div class="meta-grid" id="appMetaGrid"></div>
+        </div>
+
+        <!-- ── res/font XMLs (APK only) ── -->
+        <div id="fontXmlSection" class="hidden">
+          <h3 class="subsection-title">res/font XML Definitions</h3>
+          <ul class="xml-list" id="fontXmlList"></ul>
+        </div>
+
+        <!-- ── Export bar ── -->
+        <div class="export-bar" id="exportBar">
+          <span class="export-bar-label">Export audit as</span>
+          <button class="btn btn-export" id="exportCsv" title="Download CSV">
+            📄 CSV
+          </button>
+          <button class="btn btn-export" id="exportJson" title="Download JSON">
+            🗄 JSON
+          </button>
+          <button
+            class="btn btn-export"
+            id="exportExcel"
+            title="Download Excel"
+          >
+            📊 Excel
+          </button>
+          <button
+            class="btn btn-export btn-export-pdf"
+            id="exportPdf"
+            title="Download PDF report"
+          >
+            📋 PDF
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Font Scanner v1.0 — Open Source</span>
+    </footer>
+
+    <!-- ══════════════ GUIDE MODAL ══════════════ -->
+    <div
+      class="guide-overlay hidden"
+      id="guideOverlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="guideModalTitle"
+    >
+      <div class="guide-modal">
+        <!-- Modal header -->
+        <div class="guide-modal-header">
+          <div class="guide-modal-title-group">
+            <span class="guide-modal-icon">📖</span>
+            <h2 class="guide-modal-title" id="guideModalTitle">User Guide</h2>
+          </div>
+          <button class="guide-close" id="guideClose" aria-label="Close guide">
+            ✕
+          </button>
+        </div>
+
+        <!-- Tab nav -->
+        <div class="guide-tabs" role="tablist">
+          <button
+            class="guide-tab active"
+            data-guide-tab="quickstart"
+            role="tab"
+          >
+            🚀 Quick Start
+          </button>
+          <button class="guide-tab" data-guide-tab="web" role="tab">
+            🌐 Web Scan
+          </button>
+          <button class="guide-tab" data-guide-tab="apk" role="tab">
+            🤖 APK
+          </button>
+          <button class="guide-tab" data-guide-tab="ipa" role="tab">
+            🍎 IPA
+          </button>
+          <button class="guide-tab" data-guide-tab="doc" role="tab">
+            📄 Document
+          </button>
+          <button class="guide-tab" data-guide-tab="results" role="tab">
+            📊 Results
+          </button>
+          <button class="guide-tab" data-guide-tab="cicd" role="tab">
+            ⚙ CI/CD
+          </button>
+        </div>
+        <!-- /.guide-tabs -->
+
+        <!-- ── Quick Start ── -->
+        <div class="guide-panel active" data-guide-panel="quickstart">
+          <h3 class="guide-section-title">Welcome to Font Scanner</h3>
+          <p class="guide-intro">
+            Font Scanner audits fonts used in websites, Android apps, iOS apps,
+            and documents — identifying licence risks so you can act before
+            shipping.
+          </p>
+
+          <div class="guide-steps">
+            <div class="guide-step">
+              <div class="guide-step-num">1</div>
+              <div class="guide-step-body">
+                <strong>Choose a scan type</strong>
+                <p>
+                  Pick one of the four tabs at the top of the scan panel:
+                  <em>Web URL</em>, <em>Android APK</em>, <em>iOS IPA</em>, or
+                  <em>Document</em>.
+                </p>
+              </div>
+            </div>
+            <div class="guide-step">
+              <div class="guide-step-num">2</div>
+              <div class="guide-step-body">
+                <strong>Provide the target</strong>
+                <p>
+                  Enter a URL for web scans, or drag-and-drop / browse to a file
+                  for APK, IPA, and document scans.
+                </p>
+              </div>
+            </div>
+            <div class="guide-step">
+              <div class="guide-step-num">3</div>
+              <div class="guide-step-body">
+                <strong>Click Scan and wait</strong>
+                <p>
+                  A live console streams progress. Web scans launch a headless
+                  browser; file scans are purely local — no data leaves your
+                  machine.
+                </p>
+              </div>
+            </div>
+            <div class="guide-step">
+              <div class="guide-step-num">4</div>
+              <div class="guide-step-body">
+                <strong>Read the results</strong>
+                <p>
+                  Each font gets a risk badge (<span class="gbadge high"
+                    >High</span
+                  >
+                  <span class="gbadge review">Review</span>
+                  <span class="gbadge medium">Medium</span>
+                  <span class="gbadge low">Low</span>). Click
+                  <strong>Details</strong> on any row to open the full evidence
+                  panel.
+                </p>
+              </div>
+            </div>
+            <div class="guide-step">
+              <div class="guide-step-num">5</div>
+              <div class="guide-step-body">
+                <strong>Export the audit</strong>
+                <p>
+                  Use the export bar at the bottom of the results to download as
+                  <strong>CSV</strong>, <strong>JSON</strong>,
+                  <strong>Excel</strong>, or a formatted
+                  <strong>PDF report</strong>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="guide-tip">
+            <span class="guide-tip-icon">💡</span>
+            <span
+              >All file scans run entirely in your browser-to-server pipeline —
+              no font files are stored or forwarded externally.</span
+            >
+          </div>
+        </div>
+
+        <!-- ── Web Scan ── -->
+        <div class="guide-panel" data-guide-panel="web">
+          <h3 class="guide-section-title">Scanning a Website</h3>
+          <p class="guide-intro">
+            The web scanner launches a headless Chromium browser, loads the
+            page, and intercepts every font network request.
+          </p>
+
+          <div class="guide-field-table">
+            <div class="gft-row gft-header">
+              <span>Option</span><span>Default</span><span>When to change</span>
+            </div>
+            <div class="gft-row">
+              <span><code>Timeout (ms)</code></span>
+              <span>30 000</span>
+              <span>Increase for heavy SPAs or slow servers (max 120 000)</span>
+            </div>
+            <div class="gft-row">
+              <span><code>Wait until</code></span>
+              <span>networkidle2</span>
+              <span
+                >Use <code>load</code> for faster but less complete scans;
+                <code>networkidle0</code> for thorough scans of apps that
+                lazy-load fonts</span
+              >
+            </div>
+            <div class="gft-row">
+              <span><code>Include system fonts</code></span>
+              <span>off</span>
+              <span
+                >Turn on to audit OS-level fonts referenced in CSS (Arial,
+                Georgia, etc.)</span
+              >
+            </div>
+          </div>
+
+          <h4 class="guide-sub">Tips</h4>
+          <ul class="guide-list">
+            <li>
+              You can paste a bare domain (<code>example.com</code>) — the
+              <code>https://</code> is added automatically.
+            </li>
+            <li>
+              If a font service (Google Fonts, Adobe Fonts, Bunny Fonts…) is
+              detected, it appears in the <strong>Font Services</strong> section
+              below the table.
+            </li>
+            <li>
+              Dynamic apps that load fonts after interaction may need a higher
+              timeout or <code>networkidle0</code>.
+            </li>
+          </ul>
+        </div>
+
+        <!-- ── APK ── -->
+        <div class="guide-panel" data-guide-panel="apk">
+          <h3 class="guide-section-title">Scanning an Android APK</h3>
+          <p class="guide-intro">
+            The APK scanner unzips the package in memory, finds every
+            <code>.ttf</code>, <code>.otf</code>, <code>.woff</code> and
+            <code>.woff2</code> asset, reads the embedded name tables, and
+            classifies each font.
+          </p>
+
+          <h4 class="guide-sub">How to get an APK</h4>
+          <ul class="guide-list">
+            <li>
+              Build directly from Android Studio:
+              <em>Build → Build Bundle(s) / APK(s) → Build APK(s)</em>
+            </li>
+            <li>Grab a debug build from your CI artefact store.</li>
+            <li>
+              Use <code>adb pull</code> to export an installed APK from a
+              connected device.
+            </li>
+          </ul>
+
+          <h4 class="guide-sub">Obfuscated fonts</h4>
+          <p>
+            Some apps rename font files to random hashes (e.g.
+            <code>a3f9c1.ttf</code>). When this happens:
+          </p>
+          <ul class="guide-list">
+            <li>
+              The <strong>Family</strong> column shows the filename (declared
+              name).
+            </li>
+            <li>
+              The <strong>Binary Name</strong> column shows the real family
+              extracted from the font's name table — or <em>—</em> if metadata
+              was stripped.
+            </li>
+            <li>
+              The evidence panel surfaces the <strong>Vendor ID</strong> (OS/2
+              table) which is rarely removed — use it to identify the foundry.
+            </li>
+          </ul>
+
+          <div class="guide-tip">
+            <span class="guide-tip-icon">⚠</span>
+            <span
+              >File size is limited to <strong>150 MB</strong>. Split scanning
+              is not supported for AAB (Android App Bundle) files — export a
+              universal APK first.</span
+            >
+          </div>
+        </div>
+
+        <!-- ── IPA ── -->
+        <div class="guide-panel" data-guide-panel="ipa">
+          <h3 class="guide-section-title">Scanning an iOS / macOS IPA</h3>
+          <p class="guide-intro">
+            The IPA scanner works the same way as the APK scanner — it unzips
+            the IPA, walks the <code>.app</code> bundle, and reads every font
+            binary.
+          </p>
+
+          <h4 class="guide-sub">How to get an IPA</h4>
+          <ul class="guide-list">
+            <li>
+              Export from Xcode Organizer: <em>Distribute App → Ad Hoc</em> or
+              <em>Development</em> — both produce a <code>.ipa</code>.
+            </li>
+            <li>
+              Download the artefact from Xcode Cloud, Fastlane, or your CI
+              pipeline.
+            </li>
+          </ul>
+
+          <h4 class="guide-sub">App metadata</h4>
+          <p>
+            After the font table, a separate
+            <strong>App Metadata</strong> section shows the bundle ID, version,
+            display name, and minimum OS from the embedded
+            <code>Info.plist</code>.
+          </p>
+
+          <div class="guide-tip">
+            <span class="guide-tip-icon">⚠</span>
+            <span
+              >File size is limited to <strong>150 MB</strong>. macOS
+              <code>.app</code> directories cannot be uploaded directly — zip
+              them into an IPA first.</span
+            >
+          </div>
+        </div>
+
+        <!-- ── Document ── -->
+        <div class="guide-panel" data-guide-panel="doc">
+          <h3 class="guide-section-title">Scanning a Document</h3>
+          <p class="guide-intro">
+            Document scanning identifies fonts embedded in or referenced by PDF,
+            DOCX, and PPTX files.
+          </p>
+
+          <div class="guide-field-table">
+            <div class="gft-row gft-header">
+              <span>Format</span><span>What is detected</span><span>Notes</span>
+            </div>
+            <div class="gft-row">
+              <span><strong>PDF</strong></span>
+              <span
+                >Embedded font names, font type (Type1, TrueType, CIDFont…),
+                encoding</span
+              >
+              <span
+                >Both fully embedded and referenced (subset) fonts are
+                reported</span
+              >
+            </div>
+            <div class="gft-row">
+              <span><strong>DOCX</strong></span>
+              <span>Font names from <code>word/fontTable.xml</code></span>
+              <span>Panose data extracted where available</span>
+            </div>
+            <div class="gft-row">
+              <span><strong>PPTX</strong></span>
+              <span>Font names from slide XML and theme definitions</span>
+              <span>Covers master, layout, and individual slide fonts</span>
+            </div>
+          </div>
+
+          <div class="guide-tip">
+            <span class="guide-tip-icon">💡</span>
+            <span
+              >PDF Standard 14 fonts (Helvetica, Times, Courier, etc.) are
+              classified automatically as <strong>Low Risk</strong> — they are
+              part of the PDF specification and require no embedding
+              licence.</span
+            >
+          </div>
+        </div>
+
+        <!-- ── Results ── -->
+        <div class="guide-panel" data-guide-panel="results">
+          <h3 class="guide-section-title">Understanding Results</h3>
+
+          <h4 class="guide-sub">Risk levels</h4>
+          <div class="guide-field-table">
+            <div class="gft-row gft-header">
+              <span>Level</span><span>Meaning</span
+              ><span>Recommended action</span>
+            </div>
+            <div class="gft-row">
+              <span><span class="gbadge high">High</span></span>
+              <span
+                >Likely commercial or proprietary — no open licence
+                detected</span
+              >
+              <span>Verify you have a valid licence before shipping</span>
+            </div>
+            <div class="gft-row">
+              <span><span class="gbadge review">Review</span></span>
+              <span
+                >Ambiguous — licence unknown, stripped/obfuscated metadata, or
+                unusual source</span
+              >
+              <span>Investigate further using the evidence panel</span>
+            </div>
+            <div class="gft-row">
+              <span><span class="gbadge medium">Medium</span></span>
+              <span
+                >Open-source but with attribution or embedding restrictions
+                (e.g. some OFL variants)</span
+              >
+              <span>Review the full licence text</span>
+            </div>
+            <div class="gft-row">
+              <span><span class="gbadge low">Low</span></span>
+              <span
+                >Permissive open-source (Apache 2, OFL 1.1, MIT) or PDF Standard
+                14</span
+              >
+              <span>No action needed — keep a record for your SBOM</span>
+            </div>
+          </div>
+
+          <h4 class="guide-sub">Evidence panel</h4>
+          <p>
+            Click the <strong>Details</strong> button on any row to expand the
+            full evidence panel. Key fields:
+          </p>
+          <ul class="guide-list">
+            <li>
+              <strong>Copyright</strong> — raw copyright string from the font
+              binary
+            </li>
+            <li>
+              <strong>Vendor ID</strong> — 4-character OS/2 foundry tag (e.g.
+              <code>GOOG</code> = Google, <code>ADBE</code> = Adobe)
+            </li>
+            <li>
+              <strong>Unique ID</strong> — unique font identifier string, often
+              includes the original foundry name even after obfuscation
+            </li>
+            <li>
+              <strong>Manufacturer / Description</strong> — additional identity
+              fields that survive many obfuscation tools
+            </li>
+            <li>
+              <strong>PostScript Name</strong> — machine-readable name, often
+              matches the original commercial product name
+            </li>
+          </ul>
+
+          <h4 class="guide-sub">Filters</h4>
+          <ul class="guide-list">
+            <li>
+              Use the <strong>search box</strong> to filter by font name, file
+              path, URL, or copyright text.
+            </li>
+            <li>
+              The <strong>Risk</strong> and
+              <strong>License Type</strong> dropdowns narrow the table
+              instantly.
+            </li>
+            <li>
+              Tick <strong>Mismatches only</strong> to surface fonts where the
+              filename differs from the embedded family name — a common sign of
+              obfuscation.
+            </li>
+          </ul>
+        </div>
+
+        <!-- ── CI/CD ── -->
+        <div class="guide-panel" data-guide-panel="cicd">
+          <h3 class="guide-section-title">CI/CD Integration</h3>
+          <p class="guide-intro">
+            The CLI (<code>index.js</code>) is designed for automated pipelines.
+            Use <code>--fail-on</code> to gate your build on font licence risk.
+          </p>
+
+          <h4 class="guide-sub">Exit codes</h4>
+          <div class="guide-field-table">
+            <div class="gft-row gft-header">
+              <span>Code</span><span>Meaning</span>
+            </div>
+            <div class="gft-row">
+              <span><code>0</code></span
+              ><span
+                >Clean scan — no violations at the specified threshold</span
+              >
+            </div>
+            <div class="gft-row">
+              <span><code>1</code></span
+              ><span>Fatal error (file not found, parse failure)</span>
+            </div>
+            <div class="gft-row">
+              <span><code>2</code></span
+              ><span
+                >Violation — fonts at or above <code>--fail-on</code> level
+                found</span
+              >
+            </div>
+          </div>
+
+          <h4 class="guide-sub">Example — GitHub Actions</h4>
+          <pre class="guide-code">
+- name: Audit APK fonts
+  run: |
+    node index.js app-release.apk \
+      --fail-on high \
+      --json &gt; font-audit.json
+
+- name: Upload font audit
+  if: always()
+  uses: actions/upload-artifact@v4
+  with:
+    name: font-audit
+    path: font-audit.json</pre
+          >
+
+          <h4 class="guide-sub">Example — Shell / Makefile</h4>
+          <pre class="guide-code">
+node index.js MyApp.apk --fail-on high
+# exits 2 if any high-risk font found
+
+# Parse the JSON summary with jq
+node index.js MyApp.apk --json | jq '.auditSummary'</pre
+          >
+
+          <h4 class="guide-sub"><code>--fail-on</code> levels</h4>
+          <div class="guide-field-table">
+            <div class="gft-row gft-header">
+              <span>Level</span><span>Fails when…</span>
+            </div>
+            <div class="gft-row">
+              <span><code>none</code></span
+              ><span>Never (default — informational only)</span>
+            </div>
+            <div class="gft-row">
+              <span><code>high</code></span
+              ><span>Any high-risk font found</span>
+            </div>
+            <div class="gft-row">
+              <span><code>medium</code></span
+              ><span>Any medium or high-risk font found</span>
+            </div>
+            <div class="gft-row">
+              <span><code>review</code></span
+              ><span>Any review, medium, or high-risk font found</span>
+            </div>
+            <div class="gft-row">
+              <span><code>any</code></span
+              ><span>Same as <code>review</code></span>
+            </div>
+          </div>
+
+          <div class="guide-tip">
+            <span class="guide-tip-icon">💡</span>
+            <span
+              >The <code>auditSummary</code> object in JSON output always
+              contains <code>riskHigh</code>, <code>riskMedium</code>,
+              <code>riskLow</code>, <code>riskReview</code>, and
+              <code>total</code> — ready to parse with any JSON tool.</span
+            >
+          </div>
+        </div>
+      </div>
+      <!-- /.guide-modal -->
+    </div>
+    <!-- /.guide-overlay -->
+
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
