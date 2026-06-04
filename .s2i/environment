@@ -1,0 +1,11 @@
+# Puppeteer: use bundled Chromium (downloaded during npm install)
+
+PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=false
+
+# Chromium flags for OpenShift/container environments (no sandbox, no GPU)
+
+PUPPETEER_ARGS=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--disable-gpu
+
+# Node environment
+
+NODE_ENV=production
