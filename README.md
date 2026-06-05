@@ -9,10 +9,12 @@ A **web-based font audit dashboard** that scans websites, Android APKs, iOS IPAs
 - **Web scan** — intercepts all `@font-face` declarations via headless Chromium, reads real binary name tables
 - **APK scan** — opens the APK as a ZIP, parses every TTF/OTF/WOFF/WOFF2 inside
 - **IPA scan** — same approach for iOS `.ipa` archives
-- **Document scan** — extracts fonts from `.pdf`, `.docx`, and `.pptx` files
+- **Document scan** — extracts fonts from `.pdf`, `.docx`, and `.pptx` files (content-only; theme defaults excluded)
 - **Obfuscated font detection** — extracts Vendor ID (OS/2), manufacturer, description, and unique ID to identify fonts even when the name table has been deliberately stripped or hashed
 - **License risk scoring** — classifies every font as `low / medium / high / review` based on embedded metadata, known catalog, and CDN origin
-- **Export** — download the full audit as **Excel** or **PDF** (Roboto embedded, Apache 2.0 licensed)
+- **CSS family tag cloud** — clickable family name pills in the summary, colour-coded by risk, for one-click filtering
+- **Font family accordion** — groups results by CSS family name with embedded vs referenced sub-sections
+- **Export** — download the full audit as **CSV**, **JSON**, **Excel**, or **PDF** (Roboto embedded, Apache 2.0 licensed)
 - **Scan history** — last 20 scans stored in-session; one-click re-open
 - **Dark / light theme**
 
@@ -107,9 +109,37 @@ Drag-and-drop an `.ipa` file (up to 150 MB) in the **iOS / macOS IPA** tab.
 Drag-and-drop a `.pdf`, `.docx`, or `.pptx` file (up to 100 MB) in the **Document** tab.
 
 - **PDF** — three-pass regex scan over raw bytes: `/BaseFont`, `/FontDescriptor`/`FontFile`, `/Type /Font`; distinguishes embedded (binary present) vs referenced (viewer-provided) fonts
-- **DOCX / PPTX** — extracts embedded TTF/OTF/WOFF/WOFF2 binaries from the OOXML ZIP; detects referenced fonts from `<w:font>`, `w:ascii/hAnsi`, and `<a:latin typeface>` declarations
+- **DOCX / PPTX** — extracts embedded TTF/OTF/WOFF/WOFF2 binaries from the OOXML ZIP; detects referenced fonts from run-level `w:rFonts` attributes in content files (`document.xml`, `styles.xml`, `header*.xml`, `footer*.xml`, etc.) and from `<a:latin typeface>` in slide content XMLs — **theme defaults and font substitution registries are excluded** to avoid false positives
 
 > **Note on PDF Standard 14 fonts** (Helvetica, Times-Roman, Courier, Symbol, ZapfDingbats and their variants): these appear as _referenced_ fonts in every PDF. They are defined in ISO 32000 and supplied by the viewer — document creators do not need a license. Font Scanner scores them as **LOW RISK / PDF Standard Font**.
+
+---
+
+## Dashboard UI
+
+After a scan completes the results section is structured into three parts to minimise scrolling:
+
+### 1 — Summary bar
+
+Stat cards (Total fonts, Embedded, Open Source, Commercial, Unknown, Mismatches) and risk counters (High / Review / Medium / Low) in one compact row. Click any card to instantly filter the inventory table.
+
+### 2 — CSS family tag cloud
+
+One clickable pill per CSS font family, sorted by worst risk and colour-coded by risk level. Click a tag to filter the table; click again to clear. Sits immediately below the summary so the most important facts are visible above the fold.
+
+### 3 — Font Families accordion (collapsed by default)
+
+Expands to show a card grid grouped by CSS family name. Each card splits the variants into:
+
+- **Embedded** — font binary is physically inside the file (green dot)
+- **Referenced** — font is declared but not embedded; relies on the viewer/OS (grey dot)
+
+### 4 — Inventory table
+
+Column order: **Details · Risk · Family (CSS) · Format · Source · License · Badges · Binary Name**
+
+- **Details** is in the first column so users can expand evidence without scrolling right.
+- **Binary Name** is last — it is supplementary context, not a primary audit field.
 
 ---
 

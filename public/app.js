@@ -391,7 +391,48 @@ docForm.addEventListener("submit", async (e) => {
 // ── Clear results ─────────────────────────────────────────────────────────────
 document.getElementById("clearResults").addEventListener("click", () => {
   results.classList.add("hidden");
+  const scanPanel = document.querySelector(".scan-panel");
+  if (scanPanel) scanPanel.classList.remove("scan-panel--collapsed");
 });
+
+// ── New Scan button (in results nav) ─────────────────────────────────────────
+document.getElementById("newScanBtn").addEventListener("click", () => {
+  const scanPanel = document.querySelector(".scan-panel");
+  if (scanPanel) {
+    scanPanel.classList.remove("scan-panel--collapsed");
+    scanPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+});
+
+// ── Sticky nav active-link observer ──────────────────────────────────────────
+let _rnavObserver = null;
+function _initResultsNavObserver() {
+  if (_rnavObserver) _rnavObserver.disconnect();
+  const sections = [
+    { id: "sec-summary", href: "#sec-summary" },
+    { id: "sec-families", href: "#sec-families" },
+    { id: "sec-inventory", href: "#sec-inventory" },
+    { id: "sec-details", href: "#sec-details" },
+  ];
+  const links = document.querySelectorAll(".rnav-link");
+  _rnavObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          const id = e.target.id;
+          links.forEach((l) =>
+            l.classList.toggle("active", l.getAttribute("href") === "#" + id),
+          );
+        }
+      });
+    },
+    { rootMargin: "-50% 0px -45% 0px" },
+  );
+  sections.forEach(({ id }) => {
+    const el = document.getElementById(id);
+    if (el) _rnavObserver.observe(el);
+  });
+}
 
 // ── License classifier (client-side mirror) ───────────────────────────────────
 function classifyLicenseLabel(font) {
@@ -804,9 +845,9 @@ function renderAuditTable(fonts) {
 
     rows.push(`
       <tr class="audit-row risk-row-${esc(f.risk)}${mismatchCls}" data-idx="${idx}" data-risk="${esc(f.risk)}" data-licensetype="${esc(f.licenseType)}" data-service="${esc(f.fontService)}">
+        <td class="col-actions"><button class="btn-evidence" data-idx="${idx}">▶ Show</button></td>
         <td class="col-risk">${riskPill(f.risk)}</td>
         <td class="col-family"><strong>${name}</strong></td>
-        <td class="col-binary">${binary !== name ? binary : `<span style="color:var(--text-muted)">—</span>`}</td>
         <td class="col-format">${format}</td>
         <td class="col-source">${source}</td>
         <td class="col-license">
@@ -815,7 +856,7 @@ function renderAuditTable(fonts) {
         </td>
         <td class="col-confidence"></td>
         <td class="col-badges">${renderBadges(f.badges)}</td>
-        <td class="col-actions"><button class="btn-evidence" data-idx="${idx}">▶ Show</button></td>
+        <td class="col-binary">${binary !== name ? binary : `<span style="color:var(--text-muted)">—</span>`}</td>
       </tr>
       <tr class="evidence-row hidden" id="ev-${idx}">
         <td colspan="9">
@@ -1105,6 +1146,10 @@ document.getElementById("filterReset").addEventListener("click", () => {
     .getElementById("statRow")
     .querySelectorAll(".stat-card--active")
     .forEach((c) => c.classList.remove("stat-card--active"));
+  document
+    .getElementById("familyTagsRow")
+    .querySelectorAll(".family-tag--active")
+    .forEach((t) => t.classList.remove("family-tag--active"));
   applyFilters();
 });
 
@@ -1131,6 +1176,7 @@ function renderFontServices(services) {
     )
     .join("");
   sec.classList.remove("hidden");
+  sec.open = true;
 }
 
 // ── App meta section (IPA) ────────────────────────────────────────────────────
@@ -1154,6 +1200,7 @@ function renderAppMeta(meta) {
     )
     .join("");
   sec.classList.remove("hidden");
+  sec.open = true;
 }
 
 // ── Font XML section (APK) ────────────────────────────────────────────────────
@@ -1174,9 +1221,199 @@ function renderFontXmls(xmls) {
     })
     .join("");
   sec.classList.remove("hidden");
+  sec.open = true;
 }
 
 // ── Main render entry point ───────────────────────────────────────────────────
+// ── Font Family Summary section ──────────────────────────────────────────────
+function renderFamilySummary(inventory) {
+  const sec = document.getElementById("familySummarySection");
+  const grid = document.getElementById("familyGrid");
+  const badge = document.getElementById("familyTotalBadge");
+
+  if (!inventory.length) {
+    sec.classList.add("hidden");
+    return;
+  }
+
+  // Group by CSS family name (what the document/page declares)
+  const groups = new Map();
+  for (const f of inventory) {
+    const cssKey = (f.family || f.realFamily || "—").trim();
+    if (!groups.has(cssKey))
+      groups.set(cssKey, { embedded: [], referenced: [] });
+    const bucket =
+      f.sourceType === "embedded" || f.fileSize > 0 ? "embedded" : "referenced";
+    groups.get(cssKey)[bucket].push(f);
+  }
+
+  const RISK_ORDER = { high: 0, review: 1, medium: 2, low: 3 };
+
+  const topRiskOf = (items) =>
+    items.reduce(
+      (best, f) =>
+        (RISK_ORDER[f.risk] ?? 99) < (RISK_ORDER[best] ?? 99) ? f.risk : best,
+      "low",
+    );
+
+  badge.textContent = `${groups.size} CSS ${groups.size === 1 ? "family" : "families"}`;
+
+  const cards = [];
+  for (const [cssFamily, { embedded, referenced }] of groups) {
+    const allItems = [...embedded, ...referenced];
+    const topRisk = topRiskOf(allItems);
+    const hasMismatch = allItems.some((f) => f.mismatch);
+
+    // License info from embedded first, then referenced
+    const licenseType =
+      allItems.find((f) => f.licenseType && f.licenseType !== "unknown")
+        ?.licenseType || "";
+    const copyright = allItems.find((f) => f.copyright)?.copyright || "";
+
+    // Build embedded sub-rows
+    const embeddedRows = embedded
+      .map((f) => {
+        const realName =
+          f.realFamily && f.realFamily !== cssFamily
+            ? `<span class="fg-real-name" title="Binary name">${esc(f.realFamily)}</span>`
+            : "";
+        const fmt = f.format
+          ? `<span class="fg-format">${esc(f.format)}</span>`
+          : "";
+        const mismatch = f.mismatch
+          ? `<span class="fg-mismatch" title="Name mismatch">⚠</span>`
+          : "";
+        return `<div class="fg-row fg-row--embedded">
+        <span class="fg-src-dot fg-dot-embedded" title="Embedded binary"></span>
+        ${realName || `<span class="fg-real-name fg-real-name--same">${esc(f.realFamily || cssFamily)}</span>`}
+        ${fmt}${mismatch}
+        ${riskPill(f.risk)}
+      </div>`;
+      })
+      .join("");
+
+    // Build referenced sub-rows
+    const referencedRows = referenced
+      .map((f) => {
+        const fmt = f.format
+          ? `<span class="fg-format">${esc(f.format)}</span>`
+          : "";
+        return `<div class="fg-row fg-row--referenced">
+        <span class="fg-src-dot fg-dot-referenced" title="Referenced (viewer-provided)"></span>
+        <span class="fg-real-name fg-real-name--ref">viewer-provided</span>
+        ${fmt}
+        ${riskPill(f.risk)}
+      </div>`;
+      })
+      .join("");
+
+    const embeddedSection = embedded.length
+      ? `<div class="fg-group">
+          <div class="fg-group-label">Embedded (${embedded.length})</div>
+          ${embeddedRows}
+        </div>`
+      : "";
+    const referencedSection = referenced.length
+      ? `<div class="fg-group">
+          <div class="fg-group-label">Referenced (${referenced.length})</div>
+          ${referencedRows}
+        </div>`
+      : "";
+
+    cards.push(`
+      <div class="family-card risk-border-${esc(topRisk)}" data-family="${esc(cssFamily)}" role="button" tabindex="0" title="Click to filter by this family">
+        <div class="family-card-header">
+          <span class="family-card-name">${esc(cssFamily)}</span>
+          ${riskPill(topRisk)}
+        </div>
+        ${licenseType && licenseType !== "unknown" ? `<div class="family-card-license">${esc(licenseType)}</div>` : ""}
+        ${embeddedSection}
+        ${referencedSection}
+        ${copyright ? `<div class="family-card-copyright" title="${esc(copyright)}">${esc(copyright.length > 80 ? copyright.slice(0, 80) + "…" : copyright)}</div>` : ""}
+        ${hasMismatch ? `<div class="family-card-mismatch">⚠ Name mismatch detected</div>` : ""}
+      </div>`);
+  }
+
+  grid.innerHTML = cards.join("");
+  // <details> element: remove hidden to show, keep open state as-is
+  sec.classList.remove("hidden");
+
+  // Click card → filter audit table to that CSS family
+  grid.querySelectorAll(".family-card").forEach((card) => {
+    const handler = () => {
+      const name = card.dataset.family;
+      const search = document.getElementById("filterSearch");
+      const isActive = card.classList.contains("family-card--active");
+      grid
+        .querySelectorAll(".family-card--active")
+        .forEach((c) => c.classList.remove("family-card--active"));
+      if (isActive) {
+        search.value = "";
+      } else {
+        card.classList.add("family-card--active");
+        search.value = name;
+      }
+      applyFilters();
+    };
+    card.addEventListener("click", handler);
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handler();
+      }
+    });
+  });
+}
+
+// ── CSS family tag cloud in summary ─────────────────────────────────────────
+function renderFamilyTags(inventory) {
+  const row = document.getElementById("familyTagsRow");
+  if (!inventory.length) {
+    row.classList.add("hidden");
+    return;
+  }
+
+  const RISK_ORDER = { high: 0, review: 1, medium: 2, low: 3 };
+  // Group by CSS family, pick worst risk per family
+  const families = new Map();
+  for (const f of inventory) {
+    const key = (f.family || f.realFamily || "—").trim();
+    if (
+      !families.has(key) ||
+      (RISK_ORDER[f.risk] ?? 99) < (RISK_ORDER[families.get(key)] ?? 99)
+    ) {
+      families.set(key, f.risk);
+    }
+  }
+
+  row.innerHTML = [...families.entries()]
+    .sort((a, b) => (RISK_ORDER[a[1]] ?? 99) - (RISK_ORDER[b[1]] ?? 99))
+    .map(
+      ([name, risk]) =>
+        `<button class="family-tag family-tag--${esc(risk)}" data-family="${esc(name)}" title="Filter by ${esc(name)}">${esc(name)}</button>`,
+    )
+    .join("");
+
+  row.classList.remove("hidden");
+
+  row.querySelectorAll(".family-tag").forEach((tag) => {
+    tag.addEventListener("click", () => {
+      const isActive = tag.classList.contains("family-tag--active");
+      row
+        .querySelectorAll(".family-tag--active")
+        .forEach((t) => t.classList.remove("family-tag--active"));
+      const search = document.getElementById("filterSearch");
+      if (isActive) {
+        search.value = "";
+      } else {
+        tag.classList.add("family-tag--active");
+        search.value = tag.dataset.family;
+      }
+      applyFilters();
+    });
+  });
+}
+
 function renderAuditResults(result, type, scanId) {
   currentScanId = scanId || null;
   currentInventory = buildInventory(result, type);
@@ -1208,19 +1445,33 @@ function renderAuditResults(result, type, scanId) {
   renderRiskSummary(summary);
   renderStats(summary, type);
   renderMismatchAlert(mismatches);
+  renderFamilyTags(currentInventory);
+  renderFamilySummary(currentInventory);
   renderAuditTable(currentInventory);
 
-  // Type-specific sections
-  document.getElementById("fontServicesSection").classList.add("hidden");
-  document.getElementById("appMetaSection").classList.add("hidden");
-  document.getElementById("fontXmlSection").classList.add("hidden");
+  // Type-specific sections — reset then render
+  ["fontServicesSection", "appMetaSection", "fontXmlSection"].forEach((id) => {
+    const el = document.getElementById(id);
+    el.classList.add("hidden");
+    el.open = false;
+  });
   if (type === "web") renderFontServices(result.fontServices);
   if (type === "ipa") renderAppMeta(result.appMeta);
   if (type === "apk") renderFontXmls(result.fontFamilyXmls);
 
+  // Collapse the scan panel to reclaim vertical space
+  const scanPanel = document.querySelector(".scan-panel");
+  if (scanPanel) scanPanel.classList.add("scan-panel--collapsed");
+
   const results = document.getElementById("results");
   results.classList.remove("hidden");
-  results.scrollIntoView({ behavior: "smooth", block: "start" });
+  // Scroll to results nav, not top of results
+  document
+    .getElementById("resultsNav")
+    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  // Init sticky nav active-link highlight
+  _initResultsNavObserver();
 }
 
 // ── Export: CSV / JSON (server-side) ─────────────────────────────────────────

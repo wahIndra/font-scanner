@@ -267,161 +267,211 @@
 
       <!-- ══════════════ RESULTS ══════════════ -->
       <section class="results hidden" id="results">
-        <!-- Result header -->
-        <div class="result-header">
-          <div class="result-title-group">
-            <h2 class="result-title" id="resultTitle">Scan Results</h2>
-            <span class="result-meta" id="resultMeta"></span>
+        <!-- ── Sticky results nav ── -->
+        <nav class="results-nav" id="resultsNav" aria-label="Results sections">
+          <div class="results-nav-inner">
+            <button class="rnav-back" id="newScanBtn" title="New scan">
+              ← New Scan
+            </button>
+            <div class="rnav-anchors">
+              <a class="rnav-link active" href="#sec-summary">Summary</a>
+              <a class="rnav-link" href="#sec-families">Families</a>
+              <a class="rnav-link" href="#sec-inventory">Inventory</a>
+              <a class="rnav-link" href="#sec-details">Details</a>
+            </div>
+            <div class="rnav-exports">
+              <button
+                class="btn btn-export btn-xs"
+                id="exportCsv"
+                title="Download CSV"
+              >
+                📄 CSV
+              </button>
+              <button
+                class="btn btn-export btn-xs"
+                id="exportJson"
+                title="Download JSON"
+              >
+                🗄 JSON
+              </button>
+              <button
+                class="btn btn-export btn-xs"
+                id="exportExcel"
+                title="Download Excel"
+              >
+                📊 Excel
+              </button>
+              <button
+                class="btn btn-export btn-xs btn-export-pdf"
+                id="exportPdf"
+                title="Download PDF"
+              >
+                📋 PDF
+              </button>
+            </div>
           </div>
-          <button
-            class="btn btn-ghost btn-sm"
-            id="clearResults"
-            title="Clear results"
-          >
-            ✕ Clear
-          </button>
-        </div>
+        </nav>
 
-        <!-- Disclaimer -->
-        <div class="disclaimer-banner">
-          ⚖ <strong>Legal Disclaimer:</strong> This is a technical audit only
-          and does not constitute legal advice. Consult a qualified IP attorney
-          before making licensing decisions.
-        </div>
-
-        <!-- Summary stat cards -->
-        <div class="stat-row" id="statRow"></div>
-
-        <!-- Risk summary row -->
-        <div class="risk-summary-row" id="riskSummaryRow">
-          <div class="risk-card risk-high" id="riskCardHigh">
-            <span class="risk-count" id="riskHighCount">0</span
-            ><span class="risk-label">High Risk</span>
+        <!-- ── § Summary ── -->
+        <div class="res-section" id="sec-summary">
+          <div class="res-section-header">
+            <div class="result-title-group">
+              <h2 class="result-title" id="resultTitle">Scan Results</h2>
+              <span class="result-meta" id="resultMeta"></span>
+            </div>
+            <button
+              class="btn btn-ghost btn-sm"
+              id="clearResults"
+              title="Clear results"
+            >
+              ✕ Clear
+            </button>
           </div>
-          <div class="risk-card risk-review" id="riskCardReview">
-            <span class="risk-count" id="riskReviewCount">0</span
-            ><span class="risk-label">Needs Review</span>
+
+          <!-- Combined summary bar: stat cards + risk pills in one row -->
+          <div class="summary-bar" id="summaryBar">
+            <div class="stat-row" id="statRow"></div>
+            <div class="risk-summary-row" id="riskSummaryRow">
+              <div class="risk-card risk-high" id="riskCardHigh">
+                <span class="risk-count" id="riskHighCount">0</span
+                ><span class="risk-label">High</span>
+              </div>
+              <div class="risk-card risk-review" id="riskCardReview">
+                <span class="risk-count" id="riskReviewCount">0</span
+                ><span class="risk-label">Review</span>
+              </div>
+              <div class="risk-card risk-medium" id="riskCardMedium">
+                <span class="risk-count" id="riskMediumCount">0</span
+                ><span class="risk-label">Medium</span>
+              </div>
+              <div class="risk-card risk-low" id="riskCardLow">
+                <span class="risk-count" id="riskLowCount">0</span
+                ><span class="risk-label">Low</span>
+              </div>
+            </div>
           </div>
-          <div class="risk-card risk-medium" id="riskCardMedium">
-            <span class="risk-count" id="riskMediumCount">0</span
-            ><span class="risk-label">Medium</span>
+
+          <!-- Mismatch alert -->
+          <div class="mismatch-alert hidden" id="mismatchAlert">
+            <span class="mismatch-icon">⚠</span>
+            <span id="mismatchText"></span>
           </div>
-          <div class="risk-card risk-low" id="riskCardLow">
-            <span class="risk-count" id="riskLowCount">0</span
-            ><span class="risk-label">Low Risk</span>
+
+          <!-- CSS family tags -->
+          <div class="family-tags-row hidden" id="familyTagsRow"></div>
+
+          <!-- Disclaimer (collapsed by default) -->
+          <details class="disclaimer-details">
+            <summary>⚖ Legal disclaimer</summary>
+            <p>
+              This is a technical audit only and does not constitute legal
+              advice. Consult a qualified IP attorney before making licensing
+              decisions.
+            </p>
+          </details>
+        </div>
+
+        <!-- ── § Font Families ── -->
+        <div class="res-section" id="sec-families">
+          <details class="res-accordion hidden" id="familySummarySection">
+            <summary class="res-accordion-summary">
+              <span>Font Families by CSS Declaration</span>
+              <span class="family-total-badge" id="familyTotalBadge"></span>
+            </summary>
+            <div class="family-grid" id="familyGrid"></div>
+          </details>
+        </div>
+
+        <!-- ── § Inventory ── -->
+        <div class="res-section" id="sec-inventory">
+          <!-- Filter / search panel -->
+          <div class="filter-panel" id="filterPanel">
+            <div class="filter-row">
+              <input
+                class="filter-search"
+                type="search"
+                id="filterSearch"
+                placeholder="🔍 Search font name, file, URL, copyright…"
+                autocomplete="off"
+              />
+              <select class="filter-select" id="filterRisk">
+                <option value="">All Risk Levels</option>
+                <option value="high">High</option>
+                <option value="review">Needs Review</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+              <select class="filter-select" id="filterLicenseType">
+                <option value="">All License Types</option>
+                <option value="open-source">Open Source</option>
+                <option value="commercial">Commercial</option>
+                <option value="system">System Font</option>
+                <option value="unknown">Unknown</option>
+              </select>
+              <select class="filter-select" id="filterService">
+                <option value="">All Services</option>
+                <option value="Google Fonts">Google Fonts</option>
+                <option value="Adobe Fonts (Typekit)">Adobe Fonts</option>
+                <option value="Font Awesome">Font Awesome</option>
+                <option value="Bunny Fonts">Bunny Fonts</option>
+                <option value="unknown">Unknown CDN</option>
+              </select>
+              <label class="filter-checkbox">
+                <input type="checkbox" id="filterMismatch" /> Mismatches only
+              </label>
+              <button class="btn btn-ghost btn-sm" id="filterReset">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Audit inventory table -->
+          <div class="audit-table-wrap" id="auditTableWrap">
+            <table class="audit-table" id="auditTable">
+              <thead>
+                <tr>
+                  <th class="col-actions">Details</th>
+                  <th class="col-risk">Risk</th>
+                  <th class="col-family">Family (CSS)</th>
+                  <th class="col-format">Format</th>
+                  <th class="col-source">Source / Service</th>
+                  <th class="col-license">License</th>
+                  <th class="col-confidence">Confidence</th>
+                  <th class="col-badges">Badges</th>
+                  <th class="col-binary">Binary Name</th>
+                </tr>
+              </thead>
+              <tbody id="auditTbody"></tbody>
+            </table>
+            <div class="audit-empty hidden" id="auditEmpty">
+              No fonts match the current filters.
+            </div>
           </div>
         </div>
 
-        <!-- Mismatch alert -->
-        <div class="mismatch-alert hidden" id="mismatchAlert">
-          <span class="mismatch-icon">⚠</span>
-          <span id="mismatchText"></span>
-        </div>
+        <!-- ── § Details (scan-type extras) ── -->
+        <div class="res-section" id="sec-details">
+          <!-- Font Services (web only) -->
+          <details class="res-accordion hidden" id="fontServicesSection">
+            <summary class="res-accordion-summary">
+              ★ Font Services Detected
+            </summary>
+            <div class="service-cards" id="serviceCards"></div>
+          </details>
 
-        <!-- ── Filter / search panel ── -->
-        <div class="filter-panel" id="filterPanel">
-          <div class="filter-row">
-            <input
-              class="filter-search"
-              type="search"
-              id="filterSearch"
-              placeholder="🔍 Search font name, file, URL, copyright…"
-              autocomplete="off"
-            />
-            <select class="filter-select" id="filterRisk">
-              <option value="">All Risk Levels</option>
-              <option value="high">High</option>
-              <option value="review">Needs Review</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
-            <select class="filter-select" id="filterLicenseType">
-              <option value="">All License Types</option>
-              <option value="open-source">Open Source</option>
-              <option value="commercial">Commercial</option>
-              <option value="system">System Font</option>
-              <option value="unknown">Unknown</option>
-            </select>
-            <select class="filter-select" id="filterService">
-              <option value="">All Services</option>
-              <option value="Google Fonts">Google Fonts</option>
-              <option value="Adobe Fonts (Typekit)">Adobe Fonts</option>
-              <option value="Font Awesome">Font Awesome</option>
-              <option value="Bunny Fonts">Bunny Fonts</option>
-              <option value="unknown">Unknown CDN</option>
-            </select>
-            <label class="filter-checkbox">
-              <input type="checkbox" id="filterMismatch" />
-              Mismatches only
-            </label>
-            <button class="btn btn-ghost btn-sm" id="filterReset">Reset</button>
-          </div>
-        </div>
+          <!-- App metadata (IPA only) -->
+          <details class="res-accordion hidden" id="appMetaSection">
+            <summary class="res-accordion-summary">App Metadata</summary>
+            <div class="meta-grid" id="appMetaGrid"></div>
+          </details>
 
-        <!-- ── Audit inventory table ── -->
-        <div class="audit-table-wrap" id="auditTableWrap">
-          <table class="audit-table" id="auditTable">
-            <thead>
-              <tr>
-                <th class="col-risk">Risk</th>
-                <th class="col-family">Family (CSS)</th>
-                <th class="col-binary">Binary Name</th>
-                <th class="col-format">Format</th>
-                <th class="col-source">Source / Service</th>
-                <th class="col-license">License</th>
-                <th class="col-confidence">Confidence</th>
-                <th class="col-badges">Badges</th>
-                <th class="col-actions">Details</th>
-              </tr>
-            </thead>
-            <tbody id="auditTbody"></tbody>
-          </table>
-          <div class="audit-empty hidden" id="auditEmpty">
-            No fonts match the current filters.
-          </div>
-        </div>
-
-        <!-- ── Font Services section (web only) ── -->
-        <div id="fontServicesSection" class="hidden">
-          <h3 class="subsection-title">★ Font Services Detected</h3>
-          <div class="service-cards" id="serviceCards"></div>
-        </div>
-
-        <!-- ── App metadata (IPA only) ── -->
-        <div id="appMetaSection" class="hidden">
-          <h3 class="subsection-title">App Metadata</h3>
-          <div class="meta-grid" id="appMetaGrid"></div>
-        </div>
-
-        <!-- ── res/font XMLs (APK only) ── -->
-        <div id="fontXmlSection" class="hidden">
-          <h3 class="subsection-title">res/font XML Definitions</h3>
-          <ul class="xml-list" id="fontXmlList"></ul>
-        </div>
-
-        <!-- ── Export bar ── -->
-        <div class="export-bar" id="exportBar">
-          <span class="export-bar-label">Export audit as</span>
-          <button class="btn btn-export" id="exportCsv" title="Download CSV">
-            📄 CSV
-          </button>
-          <button class="btn btn-export" id="exportJson" title="Download JSON">
-            🗄 JSON
-          </button>
-          <button
-            class="btn btn-export"
-            id="exportExcel"
-            title="Download Excel"
-          >
-            📊 Excel
-          </button>
-          <button
-            class="btn btn-export btn-export-pdf"
-            id="exportPdf"
-            title="Download PDF report"
-          >
-            📋 PDF
-          </button>
+          <!-- res/font XMLs (APK only) -->
+          <details class="res-accordion hidden" id="fontXmlSection">
+            <summary class="res-accordion-summary">
+              res/font XML Definitions
+            </summary>
+            <ul class="xml-list" id="fontXmlList"></ul>
+          </details>
         </div>
       </section>
     </main>
@@ -733,13 +783,26 @@
             </div>
             <div class="gft-row">
               <span><strong>DOCX</strong></span>
-              <span>Font names from <code>word/fontTable.xml</code></span>
-              <span>Panose data extracted where available</span>
+              <span
+                >Fonts from run-level <code>w:rFonts</code> attributes in
+                document content (document.xml, styles.xml, headers,
+                footers)</span
+              >
+              <span
+                >Only fonts actually used in content — theme defaults and font
+                substitution registry are excluded</span
+              >
             </div>
             <div class="gft-row">
               <span><strong>PPTX</strong></span>
-              <span>Font names from slide XML and theme definitions</span>
-              <span>Covers master, layout, and individual slide fonts</span>
+              <span
+                >Fonts from <code>&lt;a:latin typeface&gt;</code> in slide
+                content XMLs</span
+              >
+              <span
+                >Covers slides, notes, layouts and masters — theme template
+                defaults excluded</span
+              >
             </div>
           </div>
 
@@ -797,6 +860,59 @@
               <span>No action needed — keep a record for your SBOM</span>
             </div>
           </div>
+
+          <h4 class="guide-sub">Results layout</h4>
+          <ul class="guide-list">
+            <li>
+              The <strong>summary bar</strong> shows stat cards (Total,
+              Embedded, Open Source, etc.) and risk counters — click any card to
+              instantly filter the table.
+            </li>
+            <li>
+              <strong>CSS Family tags</strong> appear below the summary — one
+              pill per font family, colour-coded by worst risk. Click a tag to
+              filter the table to that family; click again to clear.
+            </li>
+            <li>
+              The <strong>Font Families</strong> accordion (click to expand)
+              groups every family by <em>CSS declared name</em> and splits each
+              card into <strong>Embedded</strong> and
+              <strong>Referenced</strong> sub-groups.
+            </li>
+          </ul>
+
+          <h4 class="guide-sub">Inventory table columns</h4>
+          <ul class="guide-list">
+            <li>
+              <strong>Details</strong> (first column) — click <em>▶ Show</em> to
+              expand the full evidence panel for that font.
+            </li>
+            <li><strong>Risk</strong> — colour-coded risk level pill.</li>
+            <li>
+              <strong>Family (CSS)</strong> — the name declared in CSS / the
+              document / the APK resource.
+            </li>
+            <li>
+              <strong>Format</strong> — font file format (TTF, WOFF2, etc.).
+            </li>
+            <li>
+              <strong>Source / Service</strong> — CDN service name or source
+              type (embedded / remote).
+            </li>
+            <li>
+              <strong>License</strong> — classified license type with confidence
+              level.
+            </li>
+            <li>
+              <strong>Badges</strong> — additional flags (obfuscated, mismatch,
+              etc.).
+            </li>
+            <li>
+              <strong>Binary Name</strong> (last column) — real family name
+              extracted from the font binary's name table. Differs from Family
+              when a font has been renamed or aliased.
+            </li>
+          </ul>
 
           <h4 class="guide-sub">Evidence panel</h4>
           <p>
