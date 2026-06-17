@@ -42,3 +42,12 @@ build/
 # ── Screenshots ──────────────────────────────────────────────
 screenshot.png
 *.screenshot.png
+
+# ── Test coverage ────────────────────────────────────────────
+coverage/
+.nyc_output/
+
+# ── Lock files (optional — remove these two lines to commit them) ──
+# package-lock.json
+# yarn.lock
+

@@ -1,4 +1,4 @@
-# Font Scanner
+# FontSMART — Scan, Metadata, Audit, Risk-rate & Track
 
 A **web-based font audit dashboard** that scans websites, Android APKs, iOS IPAs, and documents (PDF, DOCX, PPTX) to detect every font in use — including fonts that have been renamed, aliased, or obfuscated — and classifies each one by license risk.
 
@@ -397,3 +397,11 @@ node index.js <target> [options]
 | `--version`         |       |                  | Show version                                          |
 
 `--wait` choices: `load`, `domcontentloaded`, `networkidle0`, `networkidle2`
+
+---
+
+## License
+
+FontScanner is released under the [MIT License](LICENSE).
+
+The bundled **Roboto** font files in `public/fonts/` are licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) by Google.
